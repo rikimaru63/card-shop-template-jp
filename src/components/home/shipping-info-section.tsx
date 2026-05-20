@@ -11,6 +11,7 @@ import {
   Plane
 } from "lucide-react"
 import { businessConfig } from "@/lib/config/business"
+import { features } from "@/lib/feature-flags"
 import { AnimatedSection, StaggerContainer, StaggerItem } from "@/components/motion/animated-section"
 
 export function ShippingInfoSection() {
@@ -107,44 +108,48 @@ export function ShippingInfoSection() {
               </div>
             </div>
 
-            {/* BOX */}
-            <div className="bg-white rounded-lg border p-6 shadow-sm">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="bg-orange-100 p-2 rounded-lg">
-                  <Box className="h-6 w-6 text-orange-600" />
+            {/* BOX（enableBox=true のときのみ表示）*/}
+            {features.enableBox && (
+              <div className="bg-white rounded-lg border p-6 shadow-sm">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="bg-orange-100 p-2 rounded-lg">
+                    <Box className="h-6 w-6 text-orange-600" />
+                  </div>
+                  <h3 className="font-bold text-lg">BOX・パック</h3>
                 </div>
-                <h3 className="font-bold text-lg">BOX・パック</h3>
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    <span className="font-semibold text-foreground">{businessConfig.box.minimumQuantity}BOXから</span>ご注文可能
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {businessConfig.currency.symbol}{businessConfig.shipping.freeThreshold.toLocaleString()}以上で送料無料
+                  </p>
+                  <p className="text-xs text-orange-600 mt-2">
+                    ※BOXの種類は組み合わせ自由
+                  </p>
+                </div>
               </div>
-              <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">
-                  <span className="font-semibold text-foreground">{businessConfig.box.minimumQuantity}BOXから</span>ご注文可能
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {businessConfig.currency.symbol}{businessConfig.shipping.freeThreshold.toLocaleString()}以上で送料無料
-                </p>
-                <p className="text-xs text-orange-600 mt-2">
-                  ※BOXの種類は組み合わせ自由
-                </p>
-              </div>
-            </div>
+            )}
 
-            {/* Others */}
-            <div className="bg-white rounded-lg border p-6 shadow-sm">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="bg-green-100 p-2 rounded-lg">
-                  <Gift className="h-6 w-6 text-green-600" />
+            {/* Others（enableOther=true のときのみ表示）*/}
+            {features.enableOther && (
+              <div className="bg-white rounded-lg border p-6 shadow-sm">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="bg-green-100 p-2 rounded-lg">
+                    <Gift className="h-6 w-6 text-green-600" />
+                  </div>
+                  <h3 className="font-bold text-lg">その他</h3>
                 </div>
-                <h3 className="font-bold text-lg">その他</h3>
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    <span className="font-semibold text-green-600">送料込み</span>の価格です
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    追加の送料はかかりません
+                  </p>
+                </div>
               </div>
-              <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">
-                  <span className="font-semibold text-green-600">送料込み</span>の価格です
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  追加の送料はかかりません
-                </p>
-              </div>
-            </div>
+            )}
 
             {/* Shipping Method */}
             <div className="bg-white rounded-lg border p-6 shadow-sm">
@@ -167,7 +172,7 @@ export function ShippingInfoSection() {
 
           {/* Note */}
           <p className="text-center text-sm text-muted-foreground mt-6">
-            ※ シングルカード + BOXの合計が{businessConfig.currency.symbol}{businessConfig.shipping.freeThreshold.toLocaleString()}以上で送料無料
+            ※ シングルカード{features.enableBox ? " + BOX" : ""}の合計が{businessConfig.currency.symbol}{businessConfig.shipping.freeThreshold.toLocaleString()}以上で送料無料
           </p>
         </div>
       </div>
