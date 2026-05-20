@@ -14,8 +14,8 @@ import {
 import { Badge } from "@/components/ui/badge"
 import {
   CARD_GAMES,
-  ENABLED_ENABLED_PRODUCT_TYPES,
-  ENABLED_ENABLED_CONDITIONS,
+  ENABLED_PRODUCT_TYPES,
+  ENABLED_CONDITIONS,
   PRICE_RANGES,
   MAX_PRICE_LIMIT,
   getRaritiesByGame,
