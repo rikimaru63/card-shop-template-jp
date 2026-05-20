@@ -11,12 +11,13 @@ import {
   Shield
 } from "lucide-react"
 import { siteConfig, getCopyright, getActiveSocialLinks } from "@/lib/config/site"
+import { features } from "@/lib/feature-flags"
 
 const footerLinks = {
   shop: [
     { name: "全商品", href: "/products" },
     { name: "新着商品", href: "/products?sort=newest" },
-    { name: "PSA鑑定品", href: "/products?graded=true" },
+    ...(features.enableGrading ? [{ name: "PSA鑑定品", href: "/products?graded=true" }] : []),
     { name: "おすすめ商品", href: "/products?featured=true" }
   ],
   support: [
