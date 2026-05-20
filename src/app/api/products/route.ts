@@ -105,16 +105,25 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Product type filter (SINGLE or BOX)
+    // Product type filter (supports multiple comma-separated values: SINGLE,BOX)
     // 無効化された productType (BOX/OTHER等) を除外（多重防御）
     if (productType) {
-      if (
-        (productType === 'BOX' && !features.enableBox) ||
-        (productType === 'OTHER' && !features.enableOther)
-      ) {
+      const VALID_TYPES: ProductType[] = ['SINGLE', 'BOX', 'OTHER']
+      let types = productType.split(',').filter(Boolean) as ProductType[]
+      // 許可値のみに絞り、機能フラグで無効な値も除外
+      types = types.filter(t => {
+        if (!VALID_TYPES.includes(t)) return false
+        if (t === 'BOX' && !features.enableBox) return false
+        if (t === 'OTHER' && !features.enableOther) return false
+        return true
+      })
+      if (types.length === 0) {
         return NextResponse.json({ products: [], pagination: { page, limit, total: 0, totalPages: 0, hasMore: false } })
+      } else if (types.length === 1) {
+        where.productType = types[0]
+      } else {
+        where.productType = { in: types }
       }
-      where.productType = productType as ProductType
     }
 
     // In stock filter
