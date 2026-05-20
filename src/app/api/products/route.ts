@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { Prisma, Condition, ProductType } from '@prisma/client'
-import { features } from '@/lib/feature-flags'
+import { features, buildFeatureFlagWhere } from '@/lib/feature-flags'
 
 // Force dynamic rendering for this API route
 export const dynamic = 'force-dynamic'
@@ -27,9 +27,10 @@ export async function GET(request: NextRequest) {
     const inStock = searchParams.get('inStock') // true for in-stock only
     const game = searchParams.get('game') // pokemon or onepiece
 
-    // Build where clause
+    // Build where clause (機能フラグによる常時除外を先に合成)
     const where: Prisma.ProductWhereInput = {
-      published: true
+      published: true,
+      ...buildFeatureFlagWhere()
     }
 
     // Feature filters

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { buildFeatureFlagWhere } from '@/lib/feature-flags'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,9 +11,12 @@ export async function GET(
   try {
     const id = params.id
 
-    const product = await prisma.product.findUnique({
+    // 機能フラグで無効化された商品は 404 を返す（常時除外）
+    const flagWhere = buildFeatureFlagWhere()
+    const product = await prisma.product.findFirst({
       where: {
-        id: id
+        id,
+        ...flagWhere,
       },
       include: {
         category: {

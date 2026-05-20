@@ -65,18 +65,21 @@ export function validateProductType(productType: string | null | undefined): str
 
 /**
  * サーバ側ガード：受け取った condition と graded 関連が現在の env で許可されているかをチェック
+ * graded は boolean / string "true" / number 1 のいずれでも正規化して判定する
  */
 export function validateGradingFields(input: {
-  condition?: string | null
-  graded?: boolean
-  gradingCompany?: string | null
-  grade?: string | null
+  condition?: unknown
+  graded?: unknown
+  gradingCompany?: unknown
+  grade?: unknown
 }): string | null {
   if (!features.enableGrading) {
     if (input.condition === "PSA") {
       return "PSA グレーディング商品の登録は現在無効化されています"
     }
-    if (input.graded === true) {
+    // boolean true / string "true" / number 1 をすべて graded=true として扱う
+    const gradedNormalized = input.graded === true || input.graded === "true" || input.graded === 1
+    if (gradedNormalized) {
       return "グレーディング情報の登録は現在無効化されています"
     }
     if (input.gradingCompany || input.grade) {
@@ -84,4 +87,32 @@ export function validateGradingFields(input: {
     }
   }
   return null
+}
+
+/**
+ * 公開 API の WHERE 句に常時適用する機能フラグフィルタを返す
+ * - enableBox=false → productType が BOX の商品を除外
+ * - enableOther=false → productType が OTHER / category slug が other-cards の商品を除外
+ * - enableGrading=false → condition が PSA の商品を除外
+ *
+ * 呼び出し側で `where.AND` にスプレッドまたは push して使う。
+ * @example
+ *   const where: Prisma.ProductWhereInput = { published: true, ...buildFeatureFlagWhere() }
+ */
+export function buildFeatureFlagWhere(): import("@prisma/client").Prisma.ProductWhereInput {
+  const conditions: import("@prisma/client").Prisma.ProductWhereInput[] = []
+
+  if (!features.enableBox) {
+    conditions.push({ NOT: { productType: "BOX" } })
+  }
+  if (!features.enableOther) {
+    conditions.push({ NOT: { productType: "OTHER" } })
+    conditions.push({ NOT: { category: { slug: "other-cards" } } })
+  }
+  if (!features.enableGrading) {
+    conditions.push({ NOT: { condition: "PSA" } })
+  }
+
+  if (conditions.length === 0) return {}
+  return { AND: conditions }
 }
