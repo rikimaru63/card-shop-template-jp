@@ -9,6 +9,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "@/hooks/use-toast"
 import ImageUpload from "@/components/admin/ImageUpload"
+import {
+  features,
+  filterEnabledProductTypes,
+  filterEnabledConditions,
+} from "@/lib/feature-flags"
 
 interface ProductImage {
   id: string
@@ -96,18 +101,22 @@ export default function EditProductPage() {
     { id: "2", code: "onepiece", label: "ワンピースカード" },
     { id: "3", code: "other", label: "その他" },
   ])
-  const [productTypes, setProductTypes] = useState<OptionItem[]>([
-    { id: "1", code: "SINGLE", label: "シングルカード" },
-    { id: "2", code: "BOX", label: "BOX・パック" },
-    { id: "3", code: "OTHER", label: "その他" },
-  ])
-  const [conditions, setConditions] = useState<OptionItem[]>([
-    { id: "1", code: "GRADE_A", label: "A：美品" },
-    { id: "2", code: "GRADE_B", label: "B：良品" },
-    { id: "3", code: "GRADE_C", label: "C：ダメージ" },
-    { id: "4", code: "PSA", label: "PSA鑑定済み" },
-    { id: "5", code: "SEALED", label: "未開封" },
-  ])
+  const [productTypes, setProductTypes] = useState<OptionItem[]>(
+    filterEnabledProductTypes([
+      { id: "1", code: "SINGLE", label: "シングルカード" },
+      { id: "2", code: "BOX", label: "BOX・パック" },
+      { id: "3", code: "OTHER", label: "その他" },
+    ])
+  )
+  const [conditions, setConditions] = useState<OptionItem[]>(
+    filterEnabledConditions([
+      { id: "1", code: "GRADE_A", label: "A：美品" },
+      { id: "2", code: "GRADE_B", label: "B：良品" },
+      { id: "3", code: "GRADE_C", label: "C：ダメージ" },
+      { id: "4", code: "PSA", label: "PSA鑑定済み" },
+      { id: "5", code: "SEALED", label: "未開封" },
+    ])
+  )
   const [raritiesByGame, setRaritiesByGame] = useState<{
     pokemon: RarityItem[]
     onepiece: RarityItem[]
@@ -162,19 +171,19 @@ export default function EditProductPage() {
           }
 
           if (filterData.productTypes?.length > 0) {
-            setProductTypes(filterData.productTypes.map((t: OptionItem) => ({
+            setProductTypes(filterEnabledProductTypes(filterData.productTypes.map((t: OptionItem) => ({
               id: t.id,
               code: t.code,
               label: t.labelJa || t.label
-            })))
+            }))))
           }
 
           if (filterData.conditions?.length > 0) {
-            setConditions(filterData.conditions.map((c: OptionItem) => ({
+            setConditions(filterEnabledConditions(filterData.conditions.map((c: OptionItem) => ({
               id: c.id,
               code: c.code,
               label: c.labelJa || c.label
-            })))
+            }))))
           }
 
           if (filterData.rarities) {
@@ -430,9 +439,11 @@ export default function EditProductPage() {
               </div>
             </div>
 
-            {/* 状態・グレーディング */}
+            {/* 状態・グレーディング (env で grading 無効ならコンディションだけ表示) */}
             <div className="space-y-4">
-              <h2 className="text-lg font-semibold border-b pb-2">状態・グレーディング</h2>
+              <h2 className="text-lg font-semibold border-b pb-2">
+                {features.enableGrading ? "状態・グレーディング" : "状態"}
+              </h2>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -451,19 +462,7 @@ export default function EditProductPage() {
                   </select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label>
-                    <input
-                      type="checkbox"
-                      className="mr-2"
-                      checked={formData.graded}
-                      onChange={(e) => setFormData({...formData, graded: e.target.checked})}
-                    />
-                    グレーディング済み
-                  </Label>
-                </div>
-
-                {formData.graded && (
+                {features.enableGrading && (
                   <>
                     <div className="space-y-2">
                       <Label htmlFor="gradingCompany">鑑定会社</Label>
