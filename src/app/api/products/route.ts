@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { Prisma, Condition, ProductType } from '@prisma/client'
-import { features, buildFeatureFlagWhere } from '@/lib/feature-flags'
+import { features, buildFeatureFlagWhere, validateGame } from '@/lib/feature-flags'
 
 // Force dynamic rendering for this API route
 export const dynamic = 'force-dynamic'
@@ -91,6 +91,11 @@ export async function GET(request: NextRequest) {
 
     // Game filter (pokemon, onepiece, or other based on category)
     if (game) {
+      // enableOther=false の場合 game=other クエリを空結果で返す（多重防御）
+      const gameError = validateGame(game)
+      if (gameError) {
+        return NextResponse.json({ products: [], pagination: { page, limit, total: 0, totalPages: 0, hasMore: false } })
+      }
       if (game === 'onepiece') {
         where.category = { slug: 'onepiece-cards' }
       } else if (game === 'pokemon') {

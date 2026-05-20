@@ -90,6 +90,42 @@ export function validateGradingFields(input: {
 }
 
 /**
+ * サーバ側ガード：category slug が現在の env で許可されているかをチェック
+ * "other-cards" は enableOther=false の時に拒否する
+ */
+export function validateCategory(categorySlug: string | null | undefined): string | null {
+  if (!categorySlug) return null
+  if (categorySlug === "other-cards" && !features.enableOther) {
+    return "その他カテゴリの登録は現在無効化されています"
+  }
+  return null
+}
+
+/**
+ * サーバ側ガード：game 値が現在の env で許可されているかをチェック
+ * "other" は enableOther=false の時に拒否する
+ */
+export function validateGame(game: string | null | undefined): string | null {
+  if (!game) return null
+  if (game === "other" && !features.enableOther) {
+    return "その他ゲームカテゴリの登録は現在無効化されています"
+  }
+  return null
+}
+
+/**
+ * サーバ側ガード：CSV cardType 値が現在の env で許可されているかをチェック
+ * "other" は enableOther=false の時に拒否する
+ */
+export function validateCardType(cardType: string | null | undefined): string | null {
+  if (!cardType) return null
+  if (cardType === "other" && !features.enableOther) {
+    return "その他カードタイプの登録は現在無効化されています"
+  }
+  return null
+}
+
+/**
  * 公開 API の WHERE 句に常時適用する機能フラグフィルタを返す
  * - enableBox=false → productType が BOX の商品を除外
  * - enableOther=false → productType が OTHER / category slug が other-cards の商品を除外

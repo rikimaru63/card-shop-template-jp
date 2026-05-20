@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { generateSKU, generateUniqueSlug } from '@/lib/utils/sku'
 import { Condition, ProductType } from '@prisma/client'
-import { validateProductType, validateGradingFields } from '@/lib/feature-flags'
+import { validateProductType, validateGradingFields, validateCardType } from '@/lib/feature-flags'
 
 export const dynamic = 'force-dynamic'
 
@@ -261,6 +261,11 @@ async function handlePreview(
         errors.push(`行 ${i + 1}: ${ptError} (${row.name})`)
         continue
       }
+      const cardTypeError = validateCardType(row.cardType)
+      if (cardTypeError) {
+        errors.push(`行 ${i + 1}: ${cardTypeError} (${row.name})`)
+        continue
+      }
       const gradingError = validateGradingFields({ condition: row.condition })
       if (gradingError) {
         errors.push(`行 ${i + 1}: ${gradingError} (${row.name})`)
@@ -360,6 +365,12 @@ async function handleApply(
       if (ptError) {
         results.failed++
         results.errors.push(`行 ${i + 1}: ${ptError} (${row.name})`)
+        continue
+      }
+      const cardTypeError = validateCardType(row.cardType)
+      if (cardTypeError) {
+        results.failed++
+        results.errors.push(`行 ${i + 1}: ${cardTypeError} (${row.name})`)
         continue
       }
       const gradingError = validateGradingFields({ condition: row.condition })
