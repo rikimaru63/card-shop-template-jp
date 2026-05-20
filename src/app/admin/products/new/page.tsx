@@ -415,29 +415,44 @@ export default function NewProductPage() {
                 {features.enableGrading && (
                   <>
                     <div className="space-y-2">
-                      <Label htmlFor="gradingCompany">鑑定会社</Label>
-                      <select
-                        id="gradingCompany"
-                        className="w-full h-10 px-3 rounded-md border border-input bg-background"
-                        value={formData.gradingCompany}
-                        onChange={(e) => setFormData({...formData, gradingCompany: e.target.value})}
-                      >
-                        <option value="">選択してください</option>
-                        {gradingCompanies.map(company => (
-                          <option key={company} value={company}>{company}</option>
-                        ))}
-                      </select>
+                      <Label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={formData.graded}
+                          onChange={(e) => setFormData({...formData, graded: e.target.checked})}
+                        />
+                        グレーディング済み
+                      </Label>
                     </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="grade">グレード</Label>
-                      <Input
-                        id="grade"
-                        placeholder="例: 10, 9.5"
-                        value={formData.grade}
-                        onChange={(e) => setFormData({...formData, grade: e.target.value})}
-                      />
-                    </div>
+                    {formData.graded && (
+                      <>
+                        <div className="space-y-2">
+                          <Label htmlFor="gradingCompany">鑑定会社</Label>
+                          <select
+                            id="gradingCompany"
+                            className="w-full h-10 px-3 rounded-md border border-input bg-background"
+                            value={formData.gradingCompany}
+                            onChange={(e) => setFormData({...formData, gradingCompany: e.target.value})}
+                          >
+                            <option value="">選択してください</option>
+                            {gradingCompanies.map(company => (
+                              <option key={company} value={company}>{company}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="grade">グレード</Label>
+                          <Input
+                            id="grade"
+                            placeholder="例: 10, 9.5"
+                            value={formData.grade}
+                            onChange={(e) => setFormData({...formData, grade: e.target.value})}
+                          />
+                        </div>
+                      </>
+                    )}
                   </>
                 )}
               </div>
