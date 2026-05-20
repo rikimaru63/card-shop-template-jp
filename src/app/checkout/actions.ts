@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { sendInvoiceEmail } from "@/lib/email"
 import { CUSTOMS_RATE } from "@/lib/constants"
 import { businessConfig } from "@/lib/config/business"
+import { validateProductType, validateGradingFields } from "@/lib/feature-flags"
 
 type ProductType = 'SINGLE' | 'BOX' | 'OTHER'
 
@@ -158,6 +159,38 @@ export async function createOrder(input: CreateOrderInput): Promise<{
         success: false,
         message: `Out of stock: ${itemList}`
       }
+    }
+
+    // 機能フラグ再検証: stale cart / 直接 POST による無効商品の注文を防ぐ
+    // クライアントペイロードではなく DB の最新値で判定する
+    for (const item of items) {
+      const dbProduct = await prisma.product.findUnique({
+        where: { id: item.productId },
+        select: {
+          productType: true,
+          condition: true,
+          graded: true,
+          gradingCompany: true,
+          grade: true,
+          category: { select: { slug: true } },
+          published: true,
+        }
+      })
+
+      if (!dbProduct || !dbProduct.published) {
+        return { success: false, message: `商品が見つかりません: ${item.name}` }
+      }
+
+      const ptError = validateProductType(dbProduct.productType)
+      if (ptError) return { success: false, message: `${item.name}: ${ptError}` }
+
+      const gradingError = validateGradingFields({
+        condition: dbProduct.condition,
+        graded: dbProduct.graded,
+        gradingCompany: dbProduct.gradingCompany,
+        grade: dbProduct.grade,
+      })
+      if (gradingError) return { success: false, message: `${item.name}: ${gradingError}` }
     }
 
     // BOX最低5個バリデーション
