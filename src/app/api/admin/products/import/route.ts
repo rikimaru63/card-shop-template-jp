@@ -117,24 +117,52 @@ function parseCSV(text: string) {
 }
 
 // Parse a single CSV row into structured data
+// 空欄のみデフォルト値を適用し、非空の未知値は unknownProductType / unknownCondition フラグで通知する
 function parseRow(values: string[], indices: ReturnType<typeof parseCSV>['indices']) {
   const name = values[indices.name]?.trim()
   const cardType = values[indices.cardType]?.trim().toLowerCase() || 'pokemon'
-  const productTypeStr = values[indices.productType]?.trim() || 'SINGLE'
+  const productTypeStr = values[indices.productType]?.trim() || ''
   const cardSet = values[indices.cardSet]?.trim() || null
   const cardNumber = values[indices.cardNumber]?.trim() || null
   const rarityStr = values[indices.rarity]?.trim() || null
-  const conditionStr = values[indices.condition]?.trim() || 'GRADE_A'
+  const conditionStr = values[indices.condition]?.trim() || ''
   const price = parseFloat(values[indices.price]?.replace(/[¥,]/g, '')) || 0
   const stock = parseInt(values[indices.stock]) || 0
   const description = values[indices.description]?.trim() || null
 
-  const productType: ProductType = productTypeMap[productTypeStr] || 'SINGLE'
-  const conditionUpper = conditionStr.toUpperCase()
-  const condition: Condition = conditionMap[conditionStr] || conditionMap[conditionUpper] || 'GRADE_A'
+  // productType: 空欄→SINGLE、既知値→マッピング、非空の未知値→エラーフラグ
+  let productType: ProductType = 'SINGLE'
+  let unknownProductType: string | null = null
+  if (productTypeStr === '') {
+    productType = 'SINGLE'
+  } else if (productTypeMap[productTypeStr]) {
+    productType = productTypeMap[productTypeStr]
+  } else {
+    unknownProductType = productTypeStr
+  }
+
+  // condition: 空欄→GRADE_A、既知値→マッピング、非空の未知値→エラーフラグ
+  let condition: Condition = 'GRADE_A'
+  let unknownCondition: string | null = null
+  if (conditionStr === '') {
+    condition = 'GRADE_A'
+  } else {
+    const conditionUpper = conditionStr.toUpperCase()
+    const mapped = conditionMap[conditionStr] || conditionMap[conditionUpper]
+    if (mapped) {
+      condition = mapped
+    } else {
+      unknownCondition = conditionStr
+    }
+  }
+
   const rarity: string | null = rarityStr || null
 
-  return { name, cardType, productType, cardSet, cardNumber, rarity, condition, conditionStr, price, stock, description }
+  return {
+    name, cardType, productType, cardSet, cardNumber, rarity,
+    condition, conditionStr, price, stock, description,
+    unknownProductType, unknownCondition
+  }
 }
 
 // Ensure categories exist and return them
@@ -255,6 +283,16 @@ async function handlePreview(
         continue
       }
 
+      // 未知値チェック（空欄以外でマッピング不能な値はエラー）
+      if (row.unknownProductType) {
+        errors.push(`行 ${i + 1}: 未知の商品タイプ "${row.unknownProductType}" です (${row.name})`)
+        continue
+      }
+      if (row.unknownCondition) {
+        errors.push(`行 ${i + 1}: 未知のコンディション "${row.unknownCondition}" です (${row.name})`)
+        continue
+      }
+
       // 機能フラグによる無効値チェック
       const ptError = validateProductType(row.productType)
       if (ptError) {
@@ -357,6 +395,18 @@ async function handleApply(
       if (row.price <= 0) {
         results.failed++
         results.errors.push(`行 ${i + 1}: 価格が無効です (${row.name})`)
+        continue
+      }
+
+      // 未知値チェック（空欄以外でマッピング不能な値はエラー）
+      if (row.unknownProductType) {
+        results.failed++
+        results.errors.push(`行 ${i + 1}: 未知の商品タイプ "${row.unknownProductType}" です (${row.name})`)
+        continue
+      }
+      if (row.unknownCondition) {
+        results.failed++
+        results.errors.push(`行 ${i + 1}: 未知のコンディション "${row.unknownCondition}" です (${row.name})`)
         continue
       }
 
