@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { isAdminAuthorized } from '@/lib/admin-auth'
-import { validateProductType, validateGradingFields, validateCategory } from '@/lib/feature-flags'
+import { validateProductType, validateGradingFields, validateCategory, validateCardType } from '@/lib/feature-flags'
 
 export const dynamic = 'force-dynamic'
 
@@ -76,6 +76,8 @@ export async function PUT(
     if (gradingError) return NextResponse.json({ error: gradingError }, { status: 400 })
     const categoryError = validateCategory(body.categoryId)
     if (categoryError) return NextResponse.json({ error: categoryError }, { status: 400 })
+    const cardTypeError = validateCardType(body.cardType)
+    if (cardTypeError) return NextResponse.json({ error: cardTypeError }, { status: 400 })
 
     // Validate price and stock if provided
     if (body.price !== undefined && parseFloat(body.price) <= 0) {
