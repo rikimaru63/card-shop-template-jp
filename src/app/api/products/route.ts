@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { Prisma, Condition, ProductType } from '@prisma/client'
+import { features, buildFeatureFlagWhere, validateGame } from '@/lib/feature-flags'
 
 // Force dynamic rendering for this API route
 export const dynamic = 'force-dynamic'
@@ -26,9 +27,10 @@ export async function GET(request: NextRequest) {
     const inStock = searchParams.get('inStock') // true for in-stock only
     const game = searchParams.get('game') // pokemon or onepiece
 
-    // Build where clause
+    // Build where clause (機能フラグによる常時除外を先に合成)
     const where: Prisma.ProductWhereInput = {
-      published: true
+      published: true,
+      ...buildFeatureFlagWhere()
     }
 
     // Feature filters
@@ -57,11 +59,17 @@ export async function GET(request: NextRequest) {
     }
 
     // Condition filter (supports multiple values)
+    // 無効化された condition (PSA等) を除外（多重防御）
     if (condition) {
-      const conditions = condition.split(',').filter(Boolean) as Condition[]
-      if (conditions.length === 1) {
+      let conditions = condition.split(',').filter(Boolean) as Condition[]
+      if (!features.enableGrading) {
+        conditions = conditions.filter(c => c !== 'PSA' as Condition)
+      }
+      if (conditions.length === 0) {
+        return NextResponse.json({ products: [], pagination: { page, limit, total: 0, totalPages: 0, hasMore: false } })
+      } else if (conditions.length === 1) {
         where.condition = conditions[0]
-      } else if (conditions.length > 1) {
+      } else {
         where.condition = { in: conditions }
       }
     }
@@ -83,6 +91,11 @@ export async function GET(request: NextRequest) {
 
     // Game filter (pokemon, onepiece, or other based on category)
     if (game) {
+      // enableOther=false の場合 game=other クエリを空結果で返す（多重防御）
+      const gameError = validateGame(game)
+      if (gameError) {
+        return NextResponse.json({ products: [], pagination: { page, limit, total: 0, totalPages: 0, hasMore: false } })
+      }
       if (game === 'onepiece') {
         where.category = { slug: 'onepiece-cards' }
       } else if (game === 'pokemon') {
@@ -92,9 +105,25 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Product type filter (SINGLE or BOX)
+    // Product type filter (supports multiple comma-separated values: SINGLE,BOX)
+    // 無効化された productType (BOX/OTHER等) を除外（多重防御）
     if (productType) {
-      where.productType = productType as ProductType
+      const VALID_TYPES: ProductType[] = ['SINGLE', 'BOX', 'OTHER']
+      let types = productType.split(',').filter(Boolean) as ProductType[]
+      // 許可値のみに絞り、機能フラグで無効な値も除外
+      types = types.filter(t => {
+        if (!VALID_TYPES.includes(t)) return false
+        if (t === 'BOX' && !features.enableBox) return false
+        if (t === 'OTHER' && !features.enableOther) return false
+        return true
+      })
+      if (types.length === 0) {
+        return NextResponse.json({ products: [], pagination: { page, limit, total: 0, totalPages: 0, hasMore: false } })
+      } else if (types.length === 1) {
+        where.productType = types[0]
+      } else {
+        where.productType = { in: types }
+      }
     }
 
     // In stock filter

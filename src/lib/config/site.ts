@@ -1,5 +1,44 @@
 // src/lib/config/site.ts
 
+import { features } from "@/lib/feature-flags"
+
+// カテゴリ定義を機能フラグで動的に組み立てる
+function buildCategories() {
+  const pokemon = {
+    name: "Pokemon Cards",
+    href: "/?game=pokemon",
+    subcategories: [
+      { name: "シングルカード", href: "/?game=pokemon&productType=SINGLE" },
+      ...(features.enableBox ? [{ name: "BOX・パック", href: "/?game=pokemon&productType=BOX" }] : []),
+      ...(features.enableGrading ? [{ name: "PSA鑑定品", href: "/?game=pokemon&condition=PSA" }] : []),
+      { name: "すべて", href: "/?game=pokemon" },
+    ],
+  }
+  const onepiece = {
+    name: "One Piece Cards",
+    href: "/?game=onepiece",
+    subcategories: [
+      { name: "シングルカード", href: "/?game=onepiece&productType=SINGLE" },
+      ...(features.enableBox ? [{ name: "BOX・パック", href: "/?game=onepiece&productType=BOX" }] : []),
+      ...(features.enableGrading ? [{ name: "PSA鑑定品", href: "/?game=onepiece&condition=PSA" }] : []),
+      { name: "すべて", href: "/?game=onepiece" },
+    ],
+  }
+  const other = features.enableOther
+    ? {
+        name: "Other",
+        href: "/?game=other",
+        subcategories: [
+          { name: "シングルカード", href: "/?game=other&productType=SINGLE" },
+          ...(features.enableBox ? [{ name: "BOX・パック", href: "/?game=other&productType=BOX" }] : []),
+          { name: "すべて", href: "/?game=other" },
+        ],
+      }
+    : null
+
+  return [pokemon, onepiece, ...(other ? [other] : [])]
+}
+
 export const siteConfig = {
   name: process.env.NEXT_PUBLIC_SITE_NAME || "カードショップ",
   description: process.env.NEXT_PUBLIC_SITE_DESCRIPTION || "こだわりのトレーディングカードをお届けします",
@@ -37,37 +76,7 @@ export const siteConfig = {
     alt: process.env.NEXT_PUBLIC_SITE_NAME || "カードショップ",
   },
 
-  categories: [
-    {
-      name: "Pokemon Cards",
-      href: "/?game=pokemon",
-      subcategories: [
-        { name: "シングルカード", href: "/?game=pokemon&productType=SINGLE" },
-        { name: "BOX・パック", href: "/?game=pokemon&productType=BOX" },
-        { name: "PSA鑑定品", href: "/?game=pokemon&condition=PSA" },
-        { name: "すべて", href: "/?game=pokemon" },
-      ],
-    },
-    {
-      name: "One Piece Cards",
-      href: "/?game=onepiece",
-      subcategories: [
-        { name: "シングルカード", href: "/?game=onepiece&productType=SINGLE" },
-        { name: "BOX・パック", href: "/?game=onepiece&productType=BOX" },
-        { name: "PSA鑑定品", href: "/?game=onepiece&condition=PSA" },
-        { name: "すべて", href: "/?game=onepiece" },
-      ],
-    },
-    {
-      name: "Other",
-      href: "/?game=other",
-      subcategories: [
-        { name: "シングルカード", href: "/?game=other&productType=SINGLE" },
-        { name: "BOX・パック", href: "/?game=other&productType=BOX" },
-        { name: "すべて", href: "/?game=other" },
-      ],
-    },
-  ],
+  categories: buildCategories(),
 
   dbCategories: [
     { name: "Pokemon Cards", slug: "pokemon-cards", description: "ポケモンカードゲームのシングル、BOX、パック" },

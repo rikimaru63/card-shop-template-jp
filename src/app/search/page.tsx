@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { ProductCard } from "@/components/products/product-card"
 import { ProductFilters } from "@/components/products/product-filters"
 import { ProductSort } from "@/components/products/product-sort"
+import { features } from "@/lib/feature-flags"
 
 interface Product {
   id: string;
@@ -128,15 +129,15 @@ export default function SearchPage() {
     }
   })
 
-  // 検索候補
+  // 検索候補 (無効化された機能に関するキーワードを除外)
   const searchSuggestions = [
     "Pikachu",
     "Charizard",
     "Luffy",
     "Nami",
     "SAR",
-    "PSA",
-    "BOX"
+    ...(features.enableGrading ? ["PSA"] : []),
+    ...(features.enableBox ? ["BOX"] : []),
   ]
 
   return (
@@ -231,7 +232,7 @@ export default function SearchPage() {
               {[
                 { name: "Pokemon Cards", slug: "pokemon-cards" },
                 { name: "One Piece Cards", slug: "onepiece-cards" },
-                { name: "Other", slug: "other-cards" }
+                ...(features.enableOther ? [{ name: "Other", slug: "other-cards" }] : [])
               ].map((cat) => (
                 <Link
                   key={cat.slug}

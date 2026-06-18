@@ -4,8 +4,22 @@ import Link from "next/link"
 import { motion } from "framer-motion"
 import { siteConfig } from "@/lib/config/site"
 import { businessConfig } from "@/lib/config/business"
+import { features } from "@/lib/feature-flags"
 
 export function HeroSection() {
+  // 機能フラグに応じてヒーロー説明文を動的に組み立て
+  const heroDescParts = ["シングルカード"]
+  if (features.enableBox) heroDescParts.push("BOX")
+  if (features.enableGrading) heroDescParts.push("PSA鑑定品")
+  const heroDescMain = `${heroDescParts.join("、")}を厳選。`
+
+  // 展示カードを機能フラグでフィルタ
+  const showcaseCards = [
+    { label: "シングル", sub: "GRADE A", bg: "bg-gradient-to-b from-gray-50 to-gray-100", rotate: "-3deg", enabled: true },
+    { label: "BOX", sub: "SEALED", bg: "bg-gradient-to-b from-white to-gray-50", rotate: "0deg", featured: true, enabled: features.enableBox },
+    { label: "PSA鑑定品", sub: "PSA 10", bg: "bg-gradient-to-b from-gray-50 to-gray-100", rotate: "3deg", enabled: features.enableGrading },
+  ].filter(c => c.enabled)
+
   return (
     <section className="relative bg-white overflow-hidden">
       <div className="container mx-auto px-4">
@@ -37,7 +51,7 @@ export function HeroSection() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.4 }}
           >
-            シングルカード、BOX、PSA鑑定品を厳選。
+            {heroDescMain}
             <br className="hidden md:block" />
             全国送料{businessConfig.currency.symbol}{businessConfig.shipping.baseCost.toLocaleString()}円、{businessConfig.currency.symbol}{businessConfig.shipping.freeThreshold.toLocaleString()}以上で送料無料。
           </motion.p>
@@ -70,11 +84,7 @@ export function HeroSection() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.6 }}
         >
-          {[
-            { label: "シングル", sub: "GRADE A", bg: "bg-gradient-to-b from-gray-50 to-gray-100", rotate: "-3deg" },
-            { label: "BOX", sub: "SEALED", bg: "bg-gradient-to-b from-white to-gray-50", rotate: "0deg", featured: true },
-            { label: "PSA鑑定品", sub: "PSA 10", bg: "bg-gradient-to-b from-gray-50 to-gray-100", rotate: "3deg" },
-          ].map((card, i) => (
+          {showcaseCards.map((card, i) => (
             <motion.div
               key={i}
               className={`relative w-[140px] md:w-[200px] aspect-[3/4] rounded-2xl ${card.bg} border border-gray-200/60 ${card.featured ? 'shadow-2xl scale-105 md:scale-110 z-10' : 'shadow-lg'}`}

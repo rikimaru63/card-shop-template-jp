@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { generateSKU, generateUniqueSlug } from '@/lib/utils/sku'
 import { Prisma } from '@prisma/client'
 import { isAdminAuthorized } from '@/lib/admin-auth'
+import { validateProductType, validateGradingFields, validateCategory } from '@/lib/feature-flags'
 
 export const dynamic = 'force-dynamic'
 
@@ -194,7 +195,15 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    
+
+    // Feature flag guards
+    const productTypeError = validateProductType(body.productType)
+    if (productTypeError) return NextResponse.json({ error: productTypeError }, { status: 400 })
+    const gradingError = validateGradingFields(body)
+    if (gradingError) return NextResponse.json({ error: gradingError }, { status: 400 })
+    const categoryError = validateCategory(body.categoryId)
+    if (categoryError) return NextResponse.json({ error: categoryError }, { status: 400 })
+
     // Validate required fields
     if (!body.name || !body.price || body.stock === undefined) {
       return NextResponse.json(
@@ -202,7 +211,7 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
-    
+
     // Validate price and stock
     if (parseFloat(body.price) <= 0) {
       return NextResponse.json(
@@ -210,14 +219,14 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
-    
+
     if (parseInt(body.stock) < 0) {
       return NextResponse.json(
         { error: 'Stock cannot be negative' },
         { status: 400 }
       )
     }
-    
+
     // Get or create category based on categoryId (slug)
     const categorySlug = body.categoryId || 'pokemon-cards'
     let category = await prisma.category.findFirst({
