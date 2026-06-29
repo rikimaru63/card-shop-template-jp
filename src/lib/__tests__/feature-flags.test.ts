@@ -82,6 +82,17 @@ describe("isFeatureEnabled", () => {
     expect(mockFindUnique).toHaveBeenCalledTimes(1) // 2 回目はキャッシュヒット
   })
 
+  it("DB 行は存在するが value が null の場合は false を返す", async () => {
+    mockFindUnique.mockResolvedValueOnce({
+      id: "5",
+      key: "addon.F-01",
+      value: null,
+      updatedAt: new Date(),
+    } as any)
+    const result = await isFeatureEnabled("addon.F-01")
+    expect(result).toBe(false)
+  })
+
   it("setFeatureFlag 後はキャッシュが invalidate されて新しい値が反映される", async () => {
     // 最初の読み込みは off
     mockFindUnique.mockResolvedValueOnce({
