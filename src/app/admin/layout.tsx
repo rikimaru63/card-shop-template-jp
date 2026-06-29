@@ -37,6 +37,9 @@ export default function AdminLayout({
           <Link href="/admin/testimonials" className="block px-3 py-2 rounded-md hover:bg-gray-700">
             お客様の声
           </Link>
+          <Link href="/admin/features" className="block px-3 py-2 rounded-md hover:bg-gray-700">
+            機能管理
+          </Link>
           <hr className="my-4 border-gray-600" />
           <Link href="/" className="block px-3 py-2 rounded-md hover:bg-gray-700 text-gray-400">
             サイトを見る →

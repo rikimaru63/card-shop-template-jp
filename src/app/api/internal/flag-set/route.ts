@@ -27,11 +27,17 @@ export async function POST(request: NextRequest) {
   }
 
   // 認証（タイミング攻撃対策: timingSafeEqual で定数時間比較）
+  // Buffer.byteLength 基準で比較 → 多バイト文字を含む token でも RangeError にならない
   const token = request.headers.get("X-Internal-Token")
-  if (!token || token.length !== envToken.length) {
+  if (!token) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
-  const authorized = timingSafeEqual(Buffer.from(token), Buffer.from(envToken))
+  const tokenBuf = Buffer.from(token)
+  const envBuf = Buffer.from(envToken)
+  if (tokenBuf.byteLength !== envBuf.byteLength) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+  const authorized = timingSafeEqual(tokenBuf, envBuf)
   if (!authorized) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
