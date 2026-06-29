@@ -27,7 +27,6 @@ export async function GET() {
       status: dbOk ? 'ok' : 'error',
       db: dbOk ? 'ok' : 'error',
       timestamp: new Date().toISOString(),
-      environment: process.env.NODE_ENV,
     },
     { status: httpStatus }
   )

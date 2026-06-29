@@ -6,8 +6,6 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { toast } from "@/hooks/use-toast"
 import { FEATURE_CATALOG, CATEGORY_ORDER, CATEGORY_LABELS, type FeatureCatalogEntry } from "@/lib/feature-catalog"
 
-export const dynamic = "force-dynamic"
-
 // カテゴリ別にエントリを振り分け
 const ENTRIES_BY_CATEGORY: Record<string, FeatureCatalogEntry[]> = {}
 for (const prefix of CATEGORY_ORDER) {
