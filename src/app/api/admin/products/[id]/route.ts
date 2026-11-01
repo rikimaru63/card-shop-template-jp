@@ -9,11 +9,12 @@ export const dynamic = 'force-dynamic'
 // GET - Fetch single product
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const resolvedParams = await params
   try {
     const product = await prisma.product.findUnique({
-      where: { id: params.id },
+      where: { id: resolvedParams.id },
       include: {
         category: true,
         images: {
@@ -41,8 +42,9 @@ export async function GET(
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const resolvedParams = await params
   try {
     // Check authentication
     const isAuthorized = await isAdminAuthorized(request)
@@ -55,7 +57,7 @@ export async function PUT(
 
     // Check if product exists
     const existingProduct = await prisma.product.findUnique({
-      where: { id: params.id }
+      where: { id: resolvedParams.id }
     })
     
     if (!existingProduct) {
@@ -133,7 +135,7 @@ export async function PUT(
 
     // Update product
     const product = await prisma.product.update({
-      where: { id: params.id },
+      where: { id: resolvedParams.id },
       data: updateData,
       include: {
         category: true,
@@ -184,8 +186,9 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const resolvedParams = await params
   try {
     // Check authentication
     const isAuthorized = await isAdminAuthorized(request)
@@ -198,7 +201,7 @@ export async function DELETE(
 
     // Check if product exists
     const product = await prisma.product.findUnique({
-      where: { id: params.id },
+      where: { id: resolvedParams.id },
       include: {
         orderItems: true
       }
@@ -224,7 +227,7 @@ export async function DELETE(
     
     // Delete product (cascade deletes images, tags, cart items, wishlist items)
     await prisma.product.delete({
-      where: { id: params.id }
+      where: { id: resolvedParams.id }
     })
 
     // Revalidate cache for product pages

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { Suspense, useState, useEffect, useCallback } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { Search, Filter, X, ArrowLeft } from "lucide-react"
@@ -31,7 +31,7 @@ interface Product {
   isRecommended: boolean;
 }
 
-export default function SearchPage() {
+function SearchPageContent() {
   const searchParams = useSearchParams()
   const initialQuery = searchParams.get("q") || ""
   
@@ -203,7 +203,7 @@ export default function SearchPage() {
             <div className="mt-4 flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
                 Found <span className="font-semibold text-foreground">{sortedResults.length}</span> results 
-                for "<span className="font-semibold text-foreground">{searchQuery}</span>"
+                for &quot;<span className="font-semibold text-foreground">{searchQuery}</span>&quot;
               </p>
               <Link href="/products">
                 <Button variant="ghost" size="sm">
@@ -338,4 +338,7 @@ export default function SearchPage() {
       </div>
     </div>
   )
+}
+export default function SearchPage() {
+  return <Suspense fallback={null}><SearchPageContent /></Suspense>
 }

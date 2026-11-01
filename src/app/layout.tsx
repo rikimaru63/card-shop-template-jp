@@ -1,5 +1,6 @@
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
-import { Noto_Sans_JP } from 'next/font/google'
+import './fonts/noto.css'
 import '@/styles/globals.css'
 import { cn } from '@/lib/utils'
 import { Header } from '@/components/layout/header'
@@ -10,11 +11,7 @@ import { MetaPixelPageView } from '@/components/MetaPixelPageView'
 import Script from 'next/script'
 import { siteConfig } from '@/lib/config/site'
 
-const notoSansJP = Noto_Sans_JP({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '700'],
-  variable: '--font-body',
-})
+const notoSansJP = {"variable": "__variable_78d2bd", "className": "__className_78d2bd"}
 
 export const metadata: Metadata = {
   title: siteConfig.name,
@@ -64,7 +61,7 @@ export default function RootLayout({
           </noscript>
         )}
         <AuthProvider>
-          <MetaPixelPageView />
+          <Suspense fallback={null}><MetaPixelPageView /></Suspense>
           <PageViewTracker />
           <Header />
           <main className="flex-1">{children}</main>

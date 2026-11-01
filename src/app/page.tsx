@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { HeroSection } from "@/components/home/hero-section"
 import { TestimonialsSection } from "@/components/home/testimonials-section"
 import { FeaturedSections } from "@/components/home/featured-sections"
@@ -29,10 +30,10 @@ export default function Home() {
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row gap-6">
           <aside className="w-full md:w-64 shrink-0">
-            <FilterSidebar />
+            <Suspense fallback={null}><FilterSidebar /></Suspense>
           </aside>
           <main className="flex-1">
-            <ProductGrid />
+            <Suspense fallback={null}><ProductGrid /></Suspense>
           </main>
         </div>
       </div>
